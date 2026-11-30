@@ -198,7 +198,7 @@
     }
     window.addEventListener('online', sync); window.addEventListener('offline', sync); sync();
     if ('serviceWorker' in navigator) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._installPrompt = e; var b = document.getElementById('btn-install'); if (b) b.hidden = false; });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._installPrompt = e; var b = document.getElementById('btn-install'); if (b) b.hidden = false; var c = document.getElementById('btn-install-banner'); if (c && !document.getElementById('install-banner').hidden) c.hidden = false; });
   })();
 </script>
 
@@ -476,7 +476,15 @@ grant execute on function public.keepalive() to anon;</pre>
                 <div id="login-sent" class="hidden text-center py-4">
                     <div class="text-4xl mb-4">📬</div>
                     <div class="font-black text-white mb-2">Check your email!</div>
-                    <div class="text-gray-500 text-sm">We sent a magic link to <span id="sent-email" class="text-accent font-bold"></span></div>
+                    <div class="text-gray-500 text-sm">We sent a sign-in email to <span id="sent-email" class="text-accent font-bold"></span></div>
+                    <div class="text-left mt-6">
+                        <label for="login-code" class="block text-[10px] text-gray-500 font-bold uppercase tracking-widest mb-2">Code from the email</label>
+                        <input id="login-code" class="ifield text-center tracking-[0.4em] font-black text-lg" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" onkeydown="if(event.key==='Enter')verifyCode()" oninput="if(this.value.replace(/\D/g,'').length>=6&&this.value.replace(/\D/g,'').length===this.maxLength)verifyCode()">
+                        <button id="btn-verify" onclick="verifyCode()" class="btn-y w-full mt-3">SIGN IN WITH CODE</button>
+                        <div id="code-err" class="hidden mt-3 text-red-400 text-xs text-center font-bold"></div>
+                        <div class="text-gray-600 text-[11px] mt-3 leading-relaxed">Using the installed app? Type the code here so you stay in the app. Tapping the link in the email opens your browser instead.</div>
+                        <button onclick="resetLogin()" class="text-gray-500 underline text-[11px] mt-3">Use a different email</button>
+                    </div>
                 </div>
                 <div class="text-center text-[11px] text-gray-600 mt-5">🇪🇺 Stored in the EU · Export your data any time · <a href="privacy.html" class="underline hover:text-gray-400">Privacy</a></div>
             </div>
@@ -494,6 +502,15 @@ grant execute on function public.keepalive() to anon;</pre>
 
     <!-- ══════════ DASHBOARD ══════════ -->
     <div id="view-dashboard" class="hidden-view p-6 md:p-10 max-w-5xl mx-auto">
+        <div id="install-banner" hidden class="card mb-6 flex items-start gap-3" style="border-color:rgba(var(--accent-rgb),.4);">
+            <div class="text-2xl leading-none">📲</div>
+            <div class="flex-1 min-w-0">
+                <div class="font-black text-white text-sm" data-i18n="install_banner">Use DuFattur as an app</div>
+                <div class="text-gray-400 text-xs mt-1" id="install-banner-hint"></div>
+                <button id="btn-install-banner" hidden onclick="installApp()" class="btn-y mt-3" style="padding:9px 16px;font-size:0.75rem" data-i18n="btn_install">Install DuFattur</button>
+            </div>
+            <button onclick="dismissInstallBanner()" class="text-gray-600 hover:text-white text-xl font-bold leading-none" aria-label="Close">×</button>
+        </div>
 
         <header class="mb-8 flex items-start justify-between gap-4">
             <div>
@@ -1170,7 +1187,7 @@ const L = {
     lbl_ctype:'Tipo di cliente', opt_business:'Azienda / professionista', opt_private:'Privato', lbl_ccountry:'Paese del cliente', lbl_cvat:'Partita IVA del cliente', lbl_caddr:'Indirizzo del cliente', lbl_svc:'Data o periodo della prestazione', ph_svc:'es. novembre 2026', other_country:'Altro paese (fuori UE)', pdf_svc:'PRESTAZIONE', pdf_cvat:'P.IVA', tr_std:'{tax} {r}% sul totale.', tr_rc:'Reverse charge: 0% IVA, il cliente versa l\'IVA nel suo paese.', tr_export:'Cliente fuori dall\'UE: nessuna IVA.', tr_small:'Regime per piccole imprese: nessuna IVA.', tr_none:'Nessuna IVA applicata.', tr_wh:'{label} trattenuta dal totale.', t_need_vat:'Per il reverse charge serve la partita IVA del cliente.', w_it:'Le fatture italiane valgono solo se inviate tramite SDI: questo PDF è una proforma.', w_pt:'In Portogallo vale solo una fattura da software certificato o dal Portal das Finanças: questo PDF è una proforma.', w_pl:'Dal 2026 le fatture polacche tra aziende vanno emesse in KSeF: questo PDF è una proforma.', w_be:'Dal 2026 le fatture tra aziende belghe devono essere e-fatture Peppol: questo PDF è una proforma.', w_fr:'Dal 1 settembre 2027 le fatture tra aziende francesi passano da una piattaforma approvata: questo PDF è una proforma.', w_de:'Dal 2028 le fatture tra aziende tedesche devono essere e-fatture (XRechnung/ZUGFeRD): questo PDF è una proforma.', w_es:'Dal luglio 2027 (forse rinviato al 2028) le fatture spagnole richiedono un software conforme a Verifactu.', note_export:'IVA non applicabile: prestazione fuori dall\'UE (art. 44 Direttiva 2006/112/CE).', note_rc_nonEU:'Reverse charge: l\'imposta è dovuta dal destinatario.', set_small_sub:'Nessuna IVA sulle fatture, con la dicitura di legge.', set_wh_sub:'Solo per clienti aziende nel tuo paese.', wh_waiver:'Esenzione (art. 101.º-B CIRS)', btw_icp:'Presenta anche l\'opgaaf ICP.',
     vies_btn:'Verifica', vies_busy:'Verifica in VIES…', vies_ok:'Valida in VIES', vies_bad:'Non valida in VIES: controlla il numero con il cliente.', vies_down:'VIES non risponde ora: riprova più tardi.', vies_setup:'La verifica VIES non è ancora attiva (funzione da pubblicare in Supabase).', vies_fmt:'Non sembra una partita IVA UE.',
     ubl_gap_seller:'E-fattura scaricata. Per Peppol manca il tuo identificativo (KVK o partita IVA nelle impostazioni).', ubl_gap_buyer:'E-fattura scaricata. Per Peppol serve la partita IVA del cliente.', lbl_cref:'Riferimento del cliente / n. ordine (facoltativo)', set_phone:'Telefono',
-    set_install:'Installa l\'app', btn_install:'Installa DuFattur', install_ios:'Su iPhone: tocca Condividi, poi «Aggiungi alla schermata Home».', install_other:'Aggiungi DuFattur alla schermata Home: si apre a schermo intero, come un\'app.', install_done:'DuFattur è installata su questo dispositivo.',
+    install_banner:'Usa DuFattur come app', set_install:'Installa l\'app', btn_install:'Installa DuFattur', install_ios:'Su iPhone: tocca Condividi, poi «Aggiungi alla schermata Home».', install_other:'Aggiungi DuFattur alla schermata Home: si apre a schermo intero, come un\'app.', install_done:'DuFattur è installata su questo dispositivo.',
     guest_bar:'Modalità prova: tutto resta su questo dispositivo.', guest_cta:'Crea un account gratuito →', succ_guest:'Con un account gratuito il cliente riceve un link con pulsante di pagamento e QR. Il PDF funziona già.', c_import:'Hai {n} fatture dalla prova su questo dispositivo. Spostarle nel tuo account?', t_imported:'Dati della prova spostati nel tuo account.', vies_guest:'Crea un account gratuito per verificare le partite IVA in VIES.', exp_guest:'Le spese richiedono un account gratuito: le ricevute vengono salvate in modo sicuro.', set_data:'I tuoi dati', set_data_p:'Scarica tutto in un file (JSON). I dati sono conservati nell\'UE (Stoccolma).', btn_export:'Esporta tutti i miei dati', t_export:'Dati esportati.', privacy_link:'Privacy',
     nav_dash:'Dashboard', nav_inv:'Nuovo Proforma', nav_an:'Analisi', nav_set:'Impostazioni',
     dash_h1:'Dashboard Operativa', dash_sub:'Monitora ore, incassi e stato dei proforma.',
@@ -1248,7 +1265,7 @@ const L = {
     lbl_ctype:'Client type', opt_business:'Business', opt_private:'Private person', lbl_ccountry:'Client country', lbl_cvat:'Client VAT number', lbl_caddr:'Client address', lbl_svc:'Service date or period', ph_svc:'e.g. November 2026', other_country:'Other country (outside the EU)', pdf_svc:'SERVICE DATE', pdf_cvat:'VAT no.', tr_std:'{tax} {r}% on the total.', tr_rc:'Reverse charge: 0% VAT, your client accounts for VAT in their country.', tr_export:'Client outside the EU: no VAT.', tr_small:'Small business scheme: no VAT.', tr_none:'No VAT applied.', tr_wh:'{label} deducted from the total.', t_need_vat:'Reverse charge needs your client\'s VAT number.', w_it:'Italian invoices are only valid when sent through SDI: this PDF is a proforma.', w_pt:'In Portugal only invoices from certified software or the Portal das Finanças are valid: this PDF is a proforma.', w_pl:'Since 2026, Polish business-to-business invoices must be issued in KSeF: this PDF is a proforma.', w_be:'Since 2026, invoices between Belgian businesses must be Peppol e-invoices: this PDF is a proforma.', w_fr:'From 1 September 2027, invoices between French businesses go through an approved platform: this PDF is a proforma.', w_de:'From 2028, invoices between German businesses must be e-invoices (XRechnung/ZUGFeRD): this PDF is a proforma.', w_es:'From July 2027 (possibly postponed to 2028), Spanish invoices need Verifactu-compliant software.', note_export:'VAT not applicable: place of supply outside the EU (art. 44 Directive 2006/112/EC).', note_rc_nonEU:'Reverse charge: VAT to be accounted for by the recipient.', set_small_sub:'No VAT on invoices, with the legal wording.', set_wh_sub:'Only for business clients in your country.', wh_waiver:'Waiver (art. 101.º-B CIRS)', btw_icp:'Also file the EU sales listing (opgaaf ICP).',
     vies_btn:'Check', vies_busy:'Checking VIES…', vies_ok:'Valid in VIES', vies_bad:'Not valid in VIES: check the number with your client.', vies_down:'VIES isn\'t responding right now: try again later.', vies_setup:'The VIES check isn\'t set up yet (function to deploy in Supabase).', vies_fmt:'This doesn\'t look like an EU VAT number.',
     ubl_gap_seller:'E-invoice downloaded. For Peppol, add your KVK or VAT number in Settings.', ubl_gap_buyer:'E-invoice downloaded. For Peppol, your client\'s VAT number is needed.', lbl_cref:'Client\'s reference / PO number (optional)', set_phone:'Phone',
-    set_install:'Install the app', btn_install:'Install DuFattur', install_ios:'On iPhone: tap Share, then "Add to Home Screen".', install_other:'Add DuFattur to your home screen: it opens full-screen, like an app.', install_done:'DuFattur is installed on this device.',
+    install_banner:'Use DuFattur as an app', set_install:'Install the app', btn_install:'Install DuFattur', install_ios:'On iPhone: tap Share, then "Add to Home Screen".', install_other:'Add DuFattur to your home screen: it opens full-screen, like an app.', install_done:'DuFattur is installed on this device.',
     guest_bar:'Trial mode: everything stays on this device.', guest_cta:'Create a free account →', succ_guest:'With a free account your client gets a link with a pay button and QR code. The PDF already works.', c_import:'You have {n} invoices from the trial on this device. Move them into your account?', t_imported:'Trial data moved into your account.', vies_guest:'Create a free account to check VAT numbers in VIES.', exp_guest:'Expenses need a free account so receipts are stored safely.', set_data:'Your data', set_data_p:'Download everything in one file (JSON). Your data is stored in the EU (Stockholm).', btn_export:'Export all my data', t_export:'Data exported.', privacy_link:'Privacy',
     nav_dash:'Dashboard', nav_inv:'New Invoice', nav_an:'Analytics', nav_set:'Settings',
     dash_h1:'Operations Dashboard', dash_sub:'Track hours, revenue, and invoice status.',
@@ -1326,7 +1343,7 @@ const L = {
     lbl_ctype:'Soort klant', opt_business:'Bedrijf / zzp\'er', opt_private:'Particulier', lbl_ccountry:'Land van de klant', lbl_cvat:'Btw-nummer van de klant', lbl_caddr:'Adres van de klant', lbl_svc:'Leverdatum of periode', ph_svc:'bijv. november 2026', other_country:'Ander land (buiten de EU)', pdf_svc:'LEVERDATUM', pdf_cvat:'Btw-nr.', tr_std:'{tax} {r}% over het totaal.', tr_rc:'Btw verlegd: 0% btw, je klant draagt de btw af in eigen land.', tr_export:'Klant buiten de EU: geen btw.', tr_small:'Kleineondernemersregeling: geen btw.', tr_none:'Geen btw berekend.', tr_wh:'{label} ingehouden op het totaal.', t_need_vat:'Voor btw verlegd is het btw-nummer van je klant nodig.', w_it:'Italiaanse facturen zijn alleen geldig via SDI: deze pdf is een proforma.', w_pt:'In Portugal is alleen een factuur uit gecertificeerde software of het Portal das Finanças geldig: deze pdf is een proforma.', w_pl:'Sinds 2026 moeten Poolse facturen tussen bedrijven via KSeF: deze pdf is een proforma.', w_be:'Sinds 2026 moeten facturen tussen Belgische bedrijven Peppol-e-facturen zijn: deze pdf is een proforma.', w_fr:'Vanaf 1 september 2027 lopen facturen tussen Franse bedrijven via een erkend platform: deze pdf is een proforma.', w_de:'Vanaf 2028 moeten facturen tussen Duitse bedrijven e-facturen zijn (XRechnung/ZUGFeRD): deze pdf is een proforma.', w_es:'Vanaf juli 2027 (mogelijk uitgesteld tot 2028) vragen Spaanse facturen om Verifactu-software.', note_export:'Btw niet van toepassing: dienst buiten de EU (art. 44 Richtlijn 2006/112/EG).', note_rc_nonEU:'Verlegd: de btw wordt afgedragen door de afnemer.', set_small_sub:'Geen btw op facturen, met de verplichte vermelding.', set_wh_sub:'Alleen voor zakelijke klanten in je eigen land.', wh_waiver:'Vrijstelling (art. 101.º-B CIRS)', btw_icp:'Dien ook de opgaaf ICP in.',
     vies_btn:'Controleer', vies_busy:'VIES controleren…', vies_ok:'Geldig in VIES', vies_bad:'Niet geldig in VIES: controleer het nummer met je klant.', vies_down:'VIES reageert nu niet: probeer het later opnieuw.', vies_setup:'De VIES-controle is nog niet actief (functie publiceren in Supabase).', vies_fmt:'Dit lijkt geen EU-btw-nummer.',
     ubl_gap_seller:'E-factuur gedownload. Voor Peppol: vul je KVK- of btw-nummer in bij Instellingen.', ubl_gap_buyer:'E-factuur gedownload. Voor Peppol is het btw-nummer van je klant nodig.', lbl_cref:'Referentie van de klant / ordernummer (optioneel)', set_phone:'Telefoon',
-    set_install:'App installeren', btn_install:'DuFattur installeren', install_ios:'Op iPhone: tik op Deel en dan op "Zet op beginscherm".', install_other:'Zet DuFattur op je beginscherm: het opent schermvullend, als een app.', install_done:'DuFattur is geïnstalleerd op dit apparaat.',
+    install_banner:'Gebruik DuFattur als app', set_install:'App installeren', btn_install:'DuFattur installeren', install_ios:'Op iPhone: tik op Deel en dan op "Zet op beginscherm".', install_other:'Zet DuFattur op je beginscherm: het opent schermvullend, als een app.', install_done:'DuFattur is geïnstalleerd op dit apparaat.',
     guest_bar:'Proefmodus: alles blijft op dit apparaat.', guest_cta:'Maak een gratis account →', succ_guest:'Met een gratis account krijgt je klant een link met betaalknop en QR-code. De pdf werkt nu al.', c_import:'Je hebt {n} facturen uit de proef op dit apparaat. Naar je account verplaatsen?', t_imported:'Proefgegevens naar je account verplaatst.', vies_guest:'Maak een gratis account om btw-nummers in VIES te controleren.', exp_guest:'Kosten vragen een gratis account, zodat bonnetjes veilig bewaard worden.', set_data:'Je gegevens', set_data_p:'Download alles in één bestand (JSON). Je gegevens staan in de EU (Stockholm).', btn_export:'Al mijn gegevens exporteren', t_export:'Gegevens geëxporteerd.', privacy_link:'Privacy',
     nav_dash:'Dashboard', nav_inv:'Nieuwe Factuur', nav_an:'Analyse', nav_set:'Instellingen',
     dash_h1:'Operationeel Dashboard', dash_sub:'Volg uren, omzet en factuurstatus.',
@@ -1404,7 +1421,7 @@ const L = {
     lbl_ctype:'Kundenart', opt_business:'Unternehmen', opt_private:'Privatperson', lbl_ccountry:'Land des Kunden', lbl_cvat:'USt-IdNr. des Kunden', lbl_caddr:'Adresse des Kunden', lbl_svc:'Leistungsdatum oder -zeitraum', ph_svc:'z.B. November 2026', other_country:'Anderes Land (außerhalb der EU)', pdf_svc:'LEISTUNGSDATUM', pdf_cvat:'USt-IdNr.', tr_std:'{tax} {r}% auf den Betrag.', tr_rc:'Reverse Charge: 0% USt., dein Kunde führt die Steuer in seinem Land ab.', tr_export:'Kunde außerhalb der EU: keine USt.', tr_small:'Kleinunternehmerregelung: keine USt.', tr_none:'Keine USt. berechnet.', tr_wh:'{label} wird vom Betrag einbehalten.', t_need_vat:'Für Reverse Charge wird die USt-IdNr. des Kunden benötigt.', w_it:'Italienische Rechnungen gelten nur über SDI: dieses PDF ist eine Proforma.', w_pt:'In Portugal gilt nur eine Rechnung aus zertifizierter Software oder dem Portal das Finanças: dieses PDF ist eine Proforma.', w_pl:'Seit 2026 müssen polnische B2B-Rechnungen über KSeF laufen: dieses PDF ist eine Proforma.', w_be:'Seit 2026 müssen Rechnungen zwischen belgischen Unternehmen Peppol-E-Rechnungen sein: dieses PDF ist eine Proforma.', w_fr:'Ab 1. September 2027 laufen Rechnungen zwischen französischen Unternehmen über eine zugelassene Plattform: dieses PDF ist eine Proforma.', w_de:'Ab 2028 müssen Rechnungen zwischen deutschen Unternehmen E-Rechnungen sein (XRechnung/ZUGFeRD): dieses PDF ist eine Proforma.', w_es:'Ab Juli 2027 (evtl. verschoben auf 2028) brauchen spanische Rechnungen Verifactu-konforme Software.', note_export:'Nicht steuerbar: Leistungsort außerhalb der EU (Art. 44 Richtlinie 2006/112/EG).', note_rc_nonEU:'Reverse Charge: Steuerschuldnerschaft des Leistungsempfängers.', set_small_sub:'Keine USt. auf Rechnungen, mit Pflichthinweis.', set_wh_sub:'Nur bei Geschäftskunden im eigenen Land.', wh_waiver:'Befreiung (art. 101.º-B CIRS)', btw_icp:'Auch die Zusammenfassende Meldung (opgaaf ICP) abgeben.',
     vies_btn:'Prüfen', vies_busy:'VIES wird geprüft…', vies_ok:'Gültig in VIES', vies_bad:'Nicht gültig in VIES: Nummer mit dem Kunden prüfen.', vies_down:'VIES antwortet gerade nicht: später erneut versuchen.', vies_setup:'Die VIES-Prüfung ist noch nicht aktiv (Funktion in Supabase veröffentlichen).', vies_fmt:'Das sieht nicht wie eine EU-USt-IdNr. aus.',
     ubl_gap_seller:'E-Rechnung heruntergeladen. Für Peppol: KVK- oder USt-IdNr. in den Einstellungen eintragen.', ubl_gap_buyer:'E-Rechnung heruntergeladen. Für Peppol wird die USt-IdNr. des Kunden benötigt.', lbl_cref:'Referenz des Kunden / Bestellnummer (optional)', set_phone:'Telefon',
-    set_install:'App installieren', btn_install:'DuFattur installieren', install_ios:'Auf dem iPhone: Teilen tippen, dann „Zum Home-Bildschirm“.', install_other:'DuFattur zum Home-Bildschirm hinzufügen: öffnet sich im Vollbild, wie eine App.', install_done:'DuFattur ist auf diesem Gerät installiert.',
+    install_banner:'DuFattur als App nutzen', set_install:'App installieren', btn_install:'DuFattur installieren', install_ios:'Auf dem iPhone: Teilen tippen, dann „Zum Home-Bildschirm“.', install_other:'DuFattur zum Home-Bildschirm hinzufügen: öffnet sich im Vollbild, wie eine App.', install_done:'DuFattur ist auf diesem Gerät installiert.',
     guest_bar:'Testmodus: alles bleibt auf diesem Gerät.', guest_cta:'Kostenloses Konto erstellen →', succ_guest:'Mit einem kostenlosen Konto bekommt dein Kunde einen Link mit Bezahl-Button und QR-Code. Das PDF funktioniert schon.', c_import:'Du hast {n} Rechnungen aus dem Test auf diesem Gerät. In dein Konto übernehmen?', t_imported:'Testdaten in dein Konto übernommen.', vies_guest:'Erstelle ein kostenloses Konto, um USt-IdNr. in VIES zu prüfen.', exp_guest:'Ausgaben brauchen ein kostenloses Konto, damit Belege sicher gespeichert werden.', set_data:'Deine Daten', set_data_p:'Alles in einer Datei herunterladen (JSON). Deine Daten liegen in der EU (Stockholm).', btn_export:'Alle meine Daten exportieren', t_export:'Daten exportiert.', privacy_link:'Datenschutz',
     nav_dash:'Dashboard', nav_inv:'Neue Rechnung', nav_an:'Analyse', nav_set:'Einstellungen',
     dash_h1:'Betriebsdashboard', dash_sub:'Stunden, Umsatz und Rechnungsstatus verfolgen.',
@@ -2119,6 +2136,7 @@ async function doLogin() {
     document.getElementById('sent-email').textContent = email;
     document.getElementById('login-form-wrap').classList.add('hidden');
     document.getElementById('login-sent').classList.remove('hidden');
+    setTimeout(() => document.getElementById('login-code').focus(), 50);
   } catch (err) {
     errEl.textContent = /fetch|load failed|network/i.test(err.message || '')
       ? t('err_offline')
@@ -2128,6 +2146,31 @@ async function doLogin() {
     btn.disabled = false;
     btn.textContent = 'SEND MAGIC LINK';
   }
+}
+
+async function verifyCode() {
+  const email = document.getElementById('sent-email').textContent.trim();
+  const token = document.getElementById('login-code').value.replace(/\D/g, '');
+  const errEl = document.getElementById('code-err'), btn = document.getElementById('btn-verify');
+  errEl.classList.add('hidden');
+  if (token.length < 6) { errEl.textContent = 'Enter the code from the email.'; errEl.classList.remove('hidden'); return; }
+  btn.disabled = true;
+  try {
+    const { data, error } = await _sb.auth.verifyOtp({ email, token, type: 'email' });
+    if (error) throw error;
+    if (!USER || USER.id !== data.user.id) { USER = data.user; await loadApp(); }
+  } catch (err) {
+    errEl.textContent = /fetch|load failed|network/i.test(err.message || '') ? t('err_offline')
+      : 'That code is wrong or has expired. Check the latest email, or send a new one.';
+    errEl.classList.remove('hidden');
+  } finally { btn.disabled = false; }
+}
+
+function resetLogin() {
+  document.getElementById('login-sent').classList.add('hidden');
+  document.getElementById('login-form-wrap').classList.remove('hidden');
+  document.getElementById('login-code').value = '';
+  const b = document.getElementById('btn-login'); b.disabled = false; b.textContent = 'SEND MAGIC LINK';
 }
 
 async function doLogout() {
@@ -2184,6 +2227,7 @@ async function boot() {
 
   _sb.auth.onAuthStateChange(async (event, session) => {
     if (event === 'SIGNED_IN' && session) {
+      if (USER && USER.id === session.user.id) return; // already loaded (e.g. signed in with the code)
       USER = session.user;
       history.replaceState(null, '', window.location.pathname);
       await loadApp();
@@ -2957,6 +3001,7 @@ function getStatus(inv) {
 }
 
 function renderDash() {
+  renderInstallBanner();
   renderBtwCard();
   const total    = S.invoices.length;
   const pending  = S.invoices.filter(i => getStatus(i) === 'pending').length;
@@ -3923,7 +3968,27 @@ function exportUBL(id) {
 }
 
 // ── INSTALL (PWA) ─────────────────────────────────────────────────────
+function renderInstallBanner() {
+  const el = document.getElementById('install-banner');
+  if (!el) return;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const phone = window.matchMedia('(max-width: 768px)').matches || ios || /android/i.test(navigator.userAgent);
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('df_install_dismissed') === '1'; } catch (_) {}
+  el.hidden = standalone || !phone || dismissed;
+  if (el.hidden) return;
+  document.getElementById('install-banner-hint').textContent = ios ? t('install_ios') : t('install_other');
+  document.getElementById('btn-install-banner').hidden = !window._installPrompt;
+}
+
+function dismissInstallBanner() {
+  try { localStorage.setItem('df_install_dismissed', '1'); } catch (_) {}
+  document.getElementById('install-banner').hidden = true;
+}
+
 function renderInstallCard() {
+  renderInstallBanner();
   const hint = document.getElementById('install-hint');
   if (!hint) return;
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
